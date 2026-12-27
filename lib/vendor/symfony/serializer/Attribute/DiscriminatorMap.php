@@ -14,6 +14,8 @@ namespace Symfony\Component\Serializer\Attribute;
 use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 
 /**
+ * Selects the class to deserialize into from the value of a type property.
+ *
  * @author Samuel Roze <samuel.roze@gmail.com>
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
@@ -28,41 +30,11 @@ class DiscriminatorMap
      */
     public function __construct(
         public readonly string $typeProperty,
-        public readonly array $mapping,
+        public readonly array $mapping = [],
         public readonly ?string $defaultType = null,
     ) {
         if (!$typeProperty) {
             throw new InvalidArgumentException(\sprintf('Parameter "typeProperty" given to "%s" cannot be empty.', static::class));
         }
-
-        if (!$mapping) {
-            throw new InvalidArgumentException(\sprintf('Parameter "mapping" given to "%s" cannot be empty.', static::class));
-        }
-
-        if (null !== $this->defaultType && !\array_key_exists($this->defaultType, $this->mapping)) {
-            throw new InvalidArgumentException(\sprintf('Default type "%s" given to "%s" must be present in "mapping" types.', $this->defaultType, static::class));
-        }
     }
-
-    #[\Deprecated('Use the "typeProperty" property instead', 'symfony/serializer:7.4')]
-    public function getTypeProperty(): string
-    {
-        return $this->typeProperty;
-    }
-
-    #[\Deprecated('Use the "mapping" property instead', 'symfony/serializer:7.4')]
-    public function getMapping(): array
-    {
-        return $this->mapping;
-    }
-
-    #[\Deprecated('Use the "defaultType" property instead', 'symfony/serializer:7.4')]
-    public function getDefaultType(): ?string
-    {
-        return $this->defaultType;
-    }
-}
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\DiscriminatorMap::class, false)) {
-    class_alias(DiscriminatorMap::class, \Symfony\Component\Serializer\Annotation\DiscriminatorMap::class);
 }

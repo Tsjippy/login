@@ -20,6 +20,7 @@ use Symfony\Component\TypeInfo\Type\EnumType;
 use Symfony\Component\TypeInfo\Type\GenericType;
 use Symfony\Component\TypeInfo\Type\IntersectionType;
 use Symfony\Component\TypeInfo\Type\NullableType;
+use Symfony\Component\TypeInfo\Type\ObjectShapeType;
 use Symfony\Component\TypeInfo\Type\ObjectType;
 use Symfony\Component\TypeInfo\Type\TemplateType;
 use Symfony\Component\TypeInfo\Type\UnionType;
@@ -32,6 +33,8 @@ use Symfony\Component\TypeInfo\Type\UnionType;
  */
 trait TypeFactoryTrait
 {
+    private static int $fromValueDepth = 0;
+
     /**
      * @template T of TypeIdentifier
      * @template U value-of<T>
@@ -171,13 +174,9 @@ trait TypeFactoryTrait
     /**
      * @return CollectionType<BuiltinType<TypeIdentifier::ITERABLE>>
      */
-    public static function iterable(?Type $value = null, ?Type $key = null, bool $asList = false): CollectionType
+    public static function iterable(?Type $value = null, ?Type $key = null): CollectionType
     {
-        if ($asList) {
-            trigger_deprecation('symfony/type-info', '7.3', 'The third argument of "%s()" is deprecated. Use the "%s::list()" method to create a list instead.', __METHOD__, self::class);
-        }
-
-        return self::collection(self::builtin(TypeIdentifier::ITERABLE), $value, $key, $asList);
+        return self::collection(self::builtin(TypeIdentifier::ITERABLE), $value, $key);
     }
 
     /**
@@ -221,9 +220,9 @@ trait TypeFactoryTrait
     }
 
     /**
-     * @template T of class-string
+     * @template T of object
      *
-     * @param T|null $className
+     * @param class-string<T>|null $className
      *
      * @return ($className is class-string ? ObjectType<T> : BuiltinType<TypeIdentifier::OBJECT>)
      */
@@ -233,13 +232,34 @@ trait TypeFactoryTrait
     }
 
     /**
-     * @template T of class-string<\UnitEnum>|class-string<\BackedEnum>
+     * Builds an {@see ObjectShapeType} from a string-keyed shape map.
+     *
+     * Each entry is either a bare {@see Type} (treated as a required key) or an
+     * array describing the value type and whether the key is optional; a missing
+     * `optional` key defaults to `false`. Object shapes are always sealed.
+     *
+     * @param array<string, array{type: Type, optional?: bool}|Type> $shape
+     */
+    public static function objectShape(array $shape): ObjectShapeType
+    {
+        $shape = array_map(
+            static fn (array|Type $item): array => $item instanceof Type
+                ? ['type' => $item, 'optional' => false]
+                : ['type' => $item['type'], 'optional' => $item['optional'] ?? false],
+            $shape
+        );
+
+        return new ObjectShapeType($shape);
+    }
+
+    /**
+     * @template T of \UnitEnum
      * @template U of BuiltinType<TypeIdentifier::INT>|BuiltinType<TypeIdentifier::STRING>
      *
-     * @param T      $className
-     * @param U|null $backingType
+     * @param class-string<T> $className
+     * @param U|null          $backingType
      *
-     * @return ($className is class-string<\BackedEnum> ? ($backingType is U ? BackedEnumType<T, U> : BackedEnumType<T, BuiltinType<TypeIdentifier::INT>|BuiltinType<TypeIdentifier::STRING>>) : EnumType<T>))
+     * @return ($className is class-string<\BackedEnum> ? ($backingType is U ? BackedEnumType<T&\BackedEnum, U> : BackedEnumType<T&\BackedEnum, BuiltinType<TypeIdentifier::INT>|BuiltinType<TypeIdentifier::STRING>>) : EnumType<T>)
      */
     public static function enum(string $className, ?BuiltinType $backingType = null): EnumType
     {
@@ -424,24 +444,26 @@ trait TypeFactoryTrait
         }
 
         if (is_iterable($value)) {
-            /** @var list<BuiltinType<TypeIdentifier::INT>|BuiltinType<TypeIdentifier::STRING>> $keyTypes */
+            /** @var list<Type> $keyTypes */
             $keyTypes = [];
 
             /** @var list<Type> $valueTypes */
             $valueTypes = [];
 
-            foreach ($value as $k => $v) {
-                $keyTypes[] = self::fromValue($k);
-                $valueTypes[] = self::fromValue($v);
+            try {
+                if (++self::$fromValueDepth > 512) {
+                    throw new InvalidArgumentException('Cannot create a type from a value nested more than 512 levels deep, it may contain a reference cycle.');
+                }
+
+                foreach ($value as $k => $v) {
+                    $keyTypes[] = \is_string($k) ? self::string() : self::fromValue($k);
+                    $valueTypes[] = self::fromValue($v);
+                }
+            } finally {
+                --self::$fromValueDepth;
             }
 
-            if ($keyTypes) {
-                $keyTypes = array_values(array_unique($keyTypes));
-                $keyType = \count($keyTypes) > 1 ? self::union(...$keyTypes) : $keyTypes[0];
-            } else {
-                $keyType = Type::arrayKey();
-            }
-
+            $keyType = $keyTypes ? CollectionType::mergeCollectionValueTypes($keyTypes) : Type::arrayKey();
             $valueType = $valueTypes ? CollectionType::mergeCollectionValueTypes($valueTypes) : Type::mixed();
 
             return self::collection($type, $valueType, $keyType, \is_array($value) && $value && array_is_list($value));

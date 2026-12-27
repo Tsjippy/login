@@ -14,6 +14,8 @@ namespace Symfony\Component\Serializer\Attribute;
 use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 
 /**
+ * Defines the serialization groups of a property, a method or a whole class.
+ *
  * @author Kévin Dunglas <dunglas@gmail.com>
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::TARGET_PROPERTY | \Attribute::TARGET_CLASS)]
@@ -41,17 +43,4 @@ class Groups
             }
         }
     }
-
-    /**
-     * @return string[]
-     */
-    #[\Deprecated('Use the "groups" property instead', 'symfony/serializer:7.4')]
-    public function getGroups(): array
-    {
-        return $this->groups;
-    }
-}
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\Groups::class, false)) {
-    class_alias(Groups::class, \Symfony\Component\Serializer\Annotation\Groups::class);
 }

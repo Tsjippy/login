@@ -16,6 +16,7 @@ use Webauthn\Event\BackupEligibilityChangedEvent;
 use Webauthn\Event\BackupStatusChangedEvent;
 use Webauthn\Event\CanDispatchEvents;
 use Webauthn\Event\NullEventDispatcher;
+use Webauthn\Event\UvInitializedChangedEvent;
 use Webauthn\Exception\AuthenticatorResponseVerificationException;
 use Webauthn\MetadataService\CanLogData;
 
@@ -38,6 +39,10 @@ class AuthenticatorAssertionResponseValidator implements CanLogData, CanDispatch
     }
 
     /**
+     * The backup eligibility of the credential record is never overwritten: the BE flag cannot change during the life
+     * of a credential, and CheckBackupEligibilityIsUnchanged rejects an assertion that claims another value. It is only
+     * recorded here when the credential record has none yet, as stored before the flag was tracked.
+     *
      * @see https://www.w3.org/TR/webauthn/#verifying-assertion
      */
     public function check(
@@ -73,12 +78,13 @@ class AuthenticatorAssertionResponseValidator implements CanLogData, CanDispatch
                 $host
             );
 
-            // Store previous backup state values to detect changes
+            // Store previous state values to detect changes
             $previousBackupEligible = $credentialRecord->backupEligible;
             $previousBackupStatus = $credentialRecord->backupStatus;
+            $previousUvInitialized = $credentialRecord->uvInitialized;
 
             $credentialRecord->counter = $authenticatorAssertionResponse->authenticatorData->signCount; // 26.1.
-            $credentialRecord->backupEligible = $authenticatorAssertionResponse->authenticatorData->isBackupEligible(); // 26.2.
+            $credentialRecord->backupEligible ??= $authenticatorAssertionResponse->authenticatorData->isBackupEligible();
             $credentialRecord->backupStatus = $authenticatorAssertionResponse->authenticatorData->isBackedUp(); // 26.2.
             if ($credentialRecord->uvInitialized === false) {
                 $credentialRecord->uvInitialized = $authenticatorAssertionResponse->authenticatorData->isUserVerified(); // 26.3.
@@ -100,6 +106,15 @@ class AuthenticatorAssertionResponseValidator implements CanLogData, CanDispatch
                         $credentialRecord,
                         $previousBackupStatus,
                         $credentialRecord->backupStatus
+                    )
+                );
+            }
+            if ($previousUvInitialized !== $credentialRecord->uvInitialized) {
+                $this->eventDispatcher->dispatch(
+                    new UvInitializedChangedEvent(
+                        $credentialRecord,
+                        $previousUvInitialized,
+                        $credentialRecord->uvInitialized
                     )
                 );
             }

@@ -50,6 +50,9 @@ final class NullableType extends UnionType implements WrappingTypeInterface
         return $this->type;
     }
 
+    /**
+     * @param-immediately-invoked-callable $specification
+     */
     public function wrappedTypeIsSatisfiedBy(callable $specification): bool
     {
         return $this->getWrappedType()->isSatisfiedBy($specification);
@@ -63,5 +66,19 @@ final class NullableType extends UnionType implements WrappingTypeInterface
     public function accepts(mixed $value): bool
     {
         return null === $value || parent::accepts($value);
+    }
+
+    /**
+     * @param-immediately-invoked-callable $mapper
+     */
+    public function map(callable $mapper): Type
+    {
+        $type = $this->type->map($mapper);
+
+        return $mapper(match (true) {
+            $type === $this->type => $this,
+            $type instanceof BuiltinType && TypeIdentifier::NEVER === $type->getTypeIdentifier() => Type::null(),
+            default => Type::nullable($type),
+        });
     }
 }

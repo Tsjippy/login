@@ -11,7 +11,6 @@
 
 namespace Symfony\Component\PropertyInfo;
 
-use Symfony\Component\PropertyInfo\Util\LegacyTypeConverter;
 use Symfony\Component\TypeInfo\Type;
 
 /**
@@ -21,7 +20,7 @@ use Symfony\Component\TypeInfo\Type;
  *
  * @final
  */
-class PropertyInfoExtractor implements PropertyInfoExtractorInterface, PropertyInitializableExtractorInterface
+class PropertyInfoExtractor implements PropertyInfoExtractorInterface, PropertyNameExtractorInterface, PropertyInitializableExtractorInterface
 {
     /**
      * @param iterable<mixed, PropertyListExtractorInterface>          $listExtractors
@@ -29,6 +28,7 @@ class PropertyInfoExtractor implements PropertyInfoExtractorInterface, PropertyI
      * @param iterable<mixed, PropertyDescriptionExtractorInterface>   $descriptionExtractors
      * @param iterable<mixed, PropertyAccessExtractorInterface>        $accessExtractors
      * @param iterable<mixed, PropertyInitializableExtractorInterface> $initializableExtractors
+     * @param iterable<mixed, PropertyNameExtractorInterface>          $propertyNameExtractors
      */
     public function __construct(
         private readonly iterable $listExtractors = [],
@@ -36,6 +36,7 @@ class PropertyInfoExtractor implements PropertyInfoExtractorInterface, PropertyI
         private readonly iterable $descriptionExtractors = [],
         private readonly iterable $accessExtractors = [],
         private readonly iterable $initializableExtractors = [],
+        private readonly iterable $propertyNameExtractors = [],
     ) {
     }
 
@@ -57,32 +58,12 @@ class PropertyInfoExtractor implements PropertyInfoExtractorInterface, PropertyI
     public function getType(string $class, string $property, array $context = []): ?Type
     {
         foreach ($this->typeExtractors as $extractor) {
-            if (!method_exists($extractor, 'getType')) {
-                $legacyTypes = $extractor->getTypes($class, $property, $context);
-
-                if (null !== $legacyTypes) {
-                    return LegacyTypeConverter::toTypeInfoType($legacyTypes);
-                }
-
-                continue;
-            }
-
             if (null !== $value = $extractor->getType($class, $property, $context)) {
                 return $value;
             }
         }
 
         return null;
-    }
-
-    /**
-     * @deprecated since Symfony 7.3, use "getType" instead
-     */
-    public function getTypes(string $class, string $property, array $context = []): ?array
-    {
-        trigger_deprecation('symfony/property-info', '7.3', 'The "%s()" method is deprecated, use "%s::getType()" instead.', __METHOD__, self::class);
-
-        return $this->extract($this->typeExtractors, 'getTypes', [$class, $property, $context]);
     }
 
     public function isReadable(string $class, string $property, array $context = []): ?bool
@@ -93,6 +74,11 @@ class PropertyInfoExtractor implements PropertyInfoExtractorInterface, PropertyI
     public function isWritable(string $class, string $property, array $context = []): ?bool
     {
         return $this->extract($this->accessExtractors, 'isWritable', [$class, $property, $context]);
+    }
+
+    public function getPropertyName(string $class, string $method, array $context = []): ?string
+    {
+        return $this->extract($this->propertyNameExtractors, 'getPropertyName', [$class, $method, $context]);
     }
 
     public function isInitializable(string $class, string $property, array $context = []): ?bool

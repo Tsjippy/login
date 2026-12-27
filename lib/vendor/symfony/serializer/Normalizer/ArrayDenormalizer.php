@@ -11,14 +11,13 @@
 
 namespace Symfony\Component\Serializer\Normalizer;
 
-use Symfony\Component\PropertyInfo\Type as LegacyType;
 use Symfony\Component\Serializer\Exception\BadMethodCallException;
 use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
-use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
 use Symfony\Component\TypeInfo\Type\UnionType;
+use Symfony\Component\TypeInfo\Type\WrappingTypeInterface;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
 /**
@@ -56,18 +55,23 @@ class ArrayDenormalizer implements DenormalizerInterface, DenormalizerAwareInter
 
         $typeIdentifiers = [];
         if (null !== $keyType = ($context['key_type'] ?? null)) {
-            if ($keyType instanceof Type) {
-                // BC layer for type-info < 7.2
-                if (method_exists(Type::class, 'getBaseType')) {
-                    $typeIdentifiers = array_map(static fn (Type $t): string => $t->getBaseType()->getTypeIdentifier()->value, $keyType instanceof UnionType ? $keyType->getTypes() : [$keyType]);
-                } else {
-                    /** @var list<BuiltinType<TypeIdentifier::INT>|BuiltinType<TypeIdentifier::STRING>> */
-                    $keyTypes = $keyType instanceof UnionType ? $keyType->getTypes() : [$keyType];
+            while ($keyType instanceof WrappingTypeInterface) {
+                $keyType = $keyType->getWrappedType();
+            }
 
-                    $typeIdentifiers = array_map(static fn (BuiltinType $t): string => $t->getTypeIdentifier()->value, $keyTypes);
+            $keyTypes = $keyType instanceof UnionType ? $keyType->getTypes() : [$keyType];
+
+            foreach ($keyTypes as $t) {
+                while ($t instanceof WrappingTypeInterface) {
+                    $t = $t->getWrappedType();
                 }
-            } else {
-                $typeIdentifiers = array_map(static fn (LegacyType $t): string => $t->getBuiltinType(), \is_array($keyType) ? $keyType : [$keyType]);
+
+                if (!$t instanceof BuiltinType || TypeIdentifier::MIXED === $t->getTypeIdentifier()) {
+                    $typeIdentifiers = [];
+                    break;
+                }
+
+                $typeIdentifiers[] = $t->getTypeIdentifier()->value;
             }
         }
 
@@ -75,14 +79,6 @@ class ArrayDenormalizer implements DenormalizerInterface, DenormalizerAwareInter
         if ($valueType instanceof CollectionType) {
             $context['key_type'] = $valueType->getCollectionKeyType();
             $context['value_type'] = $valueType->getCollectionValueType();
-        } elseif ($valueType instanceof LegacyType && $valueType->isCollection()) {
-            if ($collectionKeyTypes = $valueType->getCollectionKeyTypes()) {
-                $context['key_type'] = \count($collectionKeyTypes) > 1 ? $collectionKeyTypes : $collectionKeyTypes[0];
-            }
-
-            if ($collectionValueTypes = $valueType->getCollectionValueTypes()) {
-                $context['value_type'] = $collectionValueTypes[0];
-            }
         }
 
         if (\is_array($objectsToPopulate = $context[AbstractNormalizer::OBJECT_TO_POPULATE] ?? null)) {
@@ -96,7 +92,15 @@ class ArrayDenormalizer implements DenormalizerInterface, DenormalizerAwareInter
             $objectsToPopulate = [];
         }
 
+        // writing into $data would copy it for each collected error whose trace holds it
+        $denormalized = [];
+
         foreach ($data as $key => $value) {
+            if (isset($context['_max_collected_denormalization_errors']) && \count($context['not_normalizable_value_exceptions'] ?? []) + \count($context['extra_attributes_exceptions'] ?? []) >= $context['_max_collected_denormalization_errors']) {
+                // the errors collected so far are reported without denormalizing the remaining items
+                break;
+            }
+
             $subContext = $context;
             $subContext['deserialization_path'] = ($context['deserialization_path'] ?? false) ? \sprintf('%s[%s]', $context['deserialization_path'], $key) : "[$key]";
 
@@ -106,10 +110,10 @@ class ArrayDenormalizer implements DenormalizerInterface, DenormalizerAwareInter
 
             $this->validateKeyType($typeIdentifiers, $key, $subContext['deserialization_path']);
 
-            $data[$key] = $this->denormalizer->denormalize($value, $type, $format, $subContext);
+            $denormalized[$key] = $this->denormalizer->denormalize($value, $type, $format, $subContext);
         }
 
-        return $data;
+        return $denormalized;
     }
 
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool

@@ -67,13 +67,28 @@ final class BackedEnumNormalizer implements NormalizerInterface, DenormalizerInt
         }
 
         try {
+            if (\is_string($data) && is_numeric($data) && 0.0 !== fmod((float) $data, 1) && 'int' === (new \ReflectionEnum($type))->getBackingType()?->getName()) {
+                throw new \TypeError();
+            }
+
             return $type::from($data);
         } catch (\ValueError|\TypeError $e) {
             if ($allowInvalidValues) {
                 return null;
             }
 
-            throw NotNormalizableValueException::createForUnexpectedDataType('The data must belong to a backed enumeration of type '.$type, $data, ['int', 'string'], $context['deserialization_path'] ?? null, true, 0, $e);
+            $backingType = (new \ReflectionEnum($type))->getBackingType()->getName();
+
+            if ($e instanceof \TypeError || get_debug_type($data) !== $backingType) {
+                throw NotNormalizableValueException::createForUnexpectedDataType('The data must be of type '.$backingType, $data, [$backingType], $context['deserialization_path'] ?? null, true, 0, $e);
+            }
+
+            $expectedValues = array_map(
+                static fn ($case) => \sprintf('%s%s%1$s', \is_string($case->value) ? '"' : '', $case->value),
+                $type::cases(),
+            );
+
+            throw new NotNormalizableValueException('The data must be one of the following values: '.implode(', ', $expectedValues), 0, $e, get_debug_type($data), null, $context['deserialization_path'] ?? null, true);
         }
     }
 

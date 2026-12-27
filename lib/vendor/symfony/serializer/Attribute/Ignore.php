@@ -12,13 +12,11 @@
 namespace Symfony\Component\Serializer\Attribute;
 
 /**
+ * Excludes a property or a method from serialization and deserialization.
+ *
  * @author Kévin Dunglas <dunglas@gmail.com>
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::TARGET_PROPERTY)]
 class Ignore
 {
-}
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\Ignore::class, false)) {
-    class_alias(Ignore::class, \Symfony\Component\Serializer\Annotation\Ignore::class);
 }

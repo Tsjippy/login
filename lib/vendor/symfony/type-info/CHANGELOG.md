@@ -1,6 +1,35 @@
 CHANGELOG
 =========
 
+8.2
+---
+
+ * Add `TypeInfoBundle`, which provides the `type_info` configuration and the services previously provided by `FrameworkBundle` under `framework.type_info`
+ * Add support for `@template-covariant`, `@template-contravariant` and their vendor prefixed synonyms
+ * Add `Type::map()` to map a type and its parts bottom-up
+ * Add `Type::getMismatches()` and `TypeMismatch` to tell where and why a value is not accepted by a type
+ * Add `TypeContext::$inheritedTemplateTypes` to resolve the templates of parent classes, interfaces and traits with the types given by `@extends`, `@implements` and `@use` tags
+ * Make `PhpDocAwareReflectionTypeResolver` inherit PHPDoc types from parent classes, interfaces and abstract trait methods
+
+8.1
+---
+
+ * Add `ObjectShapeType` to represent the exact shape of an anonymous object
+ * Resolve tentative return types
+
+8.0
+---
+
+ * Constructing a `CollectionType` instance as a list that is not an array throws an `InvalidArgumentException`
+ * Remove the third `$asList` argument of `TypeFactoryTrait::iterable()`, use `TypeFactoryTrait::list()` instead
+
+   ```diff
+    use Symfony\Component\TypeInfo\Type;
+
+   -$type = Type::iterable(Type::string(), asList: true);
+   +$type = Type::list(Type::string());
+   ```
+
 7.4
 ---
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Webauthn\AttestationStatement;
 
+use function array_is_list;
 use function array_key_exists;
 use CBOR\Decoder;
 use CBOR\MapObject;
@@ -22,7 +23,9 @@ use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\X501\ASN1\AttributeType;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\UnknownExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extensions;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
+use function trigger_deprecation;
 use Webauthn\AuthenticatorData;
 use Webauthn\Event\AttestationStatementLoaded;
 use Webauthn\Event\CanDispatchEvents;
@@ -35,11 +38,14 @@ use Webauthn\MetadataService\CertificateChain\CertificateToolbox;
 use Webauthn\StringStream;
 use Webauthn\TrustPath\CertificateTrustPath;
 use Webauthn\TrustPath\EmptyTrustPath;
+use Webauthn\Util\CoseAlgorithmIdentifier;
 use Webauthn\Util\CoseSignatureFixer;
 
 final class PackedAttestationStatementSupport implements AttestationStatementSupport, CanDispatchEvents
 {
     private const OID_FIDO_GEN_CE_AAGUID = '1.3.6.1.4.1.45724.1.1.4';
+
+    private const OID_FIDO_GEN_CE_SERNUM = '1.3.6.1.4.1.45724.1.1.2';
 
     private readonly Decoder $decoder;
 
@@ -81,6 +87,10 @@ final class PackedAttestationStatementSupport implements AttestationStatementSup
         array_key_exists('alg', $attStmt) || throw AttestationStatementLoadingException::create(
             $attestation,
             'The attestation statement value "alg" is missing.'
+        );
+        CoseAlgorithmIdentifier::isValid($attStmt['alg']) || throw AttestationStatementLoadingException::create(
+            $attestation,
+            'The attestation statement value "alg" must be an integer.'
         );
         is_string($attStmt['sig']) || throw AttestationStatementLoadingException::create(
             $attestation,
@@ -128,7 +138,9 @@ final class PackedAttestationStatementSupport implements AttestationStatementSup
         $attStmt = $attestation['attStmt'];
         /** @var array<string> $certificates */
         $certificates = $attStmt['x5c'];
-        is_array($certificates) || throw AttestationStatementVerificationException::create(
+        (is_array($certificates) && array_is_list(
+            $certificates
+        )) || throw AttestationStatementVerificationException::create(
             'The attestation statement value "x5c" must be a list with at least one certificate.'
         );
         count($certificates) > 0 || throw AttestationStatementVerificationException::create(
@@ -163,10 +175,14 @@ final class PackedAttestationStatementSupport implements AttestationStatementSup
         return $attestationStatement;
     }
 
-    // https://www.w3.org/TR/webauthn-3/#sctn-packed-attestation-cert-requirements
-    private function checkCertificate(string $attestnCert, AuthenticatorData $authenticatorData): void
+    /**
+     * Returns the certificate that has been checked, so that the signature is verified with its public key.
+     *
+     * @see https://www.w3.org/TR/webauthn-3/#sctn-packed-attestation-cert-requirements
+     */
+    private function checkCertificate(CertificateTrustPath $trustPath, AuthenticatorData $authenticatorData): Certificate
     {
-        $certificate = Certificate::fromPEM(PEM::fromString($attestnCert));
+        $certificate = Certificate::fromPEM(PEM::fromString($trustPath->certificates[0]));
         $tbsCertificate = $certificate->tbsCertificate();
 
         // Check version (X.509 version 3 is encoded as 2)
@@ -190,9 +206,11 @@ final class PackedAttestationStatementSupport implements AttestationStatementSup
         ) > 0 || throw AttestationStatementVerificationException::create('Certificate Subject-CN must be set');
         $ouValue = $subject->firstValueOf('OU')
             ->stringValue();
-        $ouValue === 'Authenticator Attestation' || throw AttestationStatementVerificationException::create(
-            'Invalid certificate name. The Subject Organization Unit must be "Authenticator Attestation"'
-        );
+        if (! $this->isOrganizationUnitAccepted($ouValue, $tbsCertificate->extensions())) {
+            throw AttestationStatementVerificationException::create(
+                'Invalid certificate name. The Subject Organization Unit must be "Authenticator Attestation"'
+            );
+        }
 
         // Check extensions
         $extensions = $tbsCertificate->extensions();
@@ -232,18 +250,43 @@ final class PackedAttestationStatementSupport implements AttestationStatementSup
                 'The value of the "aaguid" does not match with the certificate extension ' . self::OID_FIDO_GEN_CE_AAGUID
             );
         }
+
+        if ($extensions->has(self::OID_FIDO_GEN_CE_SERNUM) && $trustPath->authenticatorSerialNumber() === null) {
+            trigger_deprecation(
+                'web-auth/webauthn-lib',
+                '5.4.0',
+                'Verifying a packed attestation whose certificate carries the serial number extension (%s) marked critical or with a value that is not an OCTET STRING is deprecated and "%s" will refuse it in 6.0.0. Until then, the extension is ignored.',
+                self::OID_FIDO_GEN_CE_SERNUM,
+                self::class
+            );
+        }
+
+        return $certificate;
     }
 
+    /**
+     * Yubico documents the certificates of its enterprise attestations with the Organization Unit "Enterprise
+     * Attestation". It is accepted on a certificate that carries the serial number extension of an enterprise
+     * attestation.
+     */
+    private function isOrganizationUnitAccepted(string $ouValue, Extensions $extensions): bool
+    {
+        return $ouValue === 'Authenticator Attestation'
+            || ($ouValue === 'Enterprise Attestation' && $extensions->has(self::OID_FIDO_GEN_CE_SERNUM));
+    }
+
+    /**
+     * The signature is verified with the public key of the certificate checked by checkCertificate(), which is also
+     * the one the certificate chain validator reads, never with the text of the trust path itself.
+     */
     private function processWithCertificate(
         string $clientDataJSONHash,
         AttestationStatement $attestationStatement,
         AuthenticatorData $authenticatorData,
         CertificateTrustPath $trustPath
     ): bool {
-        $certificates = $trustPath->certificates;
-
         // Check leaf certificate
-        $this->checkCertificate($certificates[0], $authenticatorData);
+        $certificate = $this->checkCertificate($trustPath, $authenticatorData);
 
         // Get the COSE algorithm identifier and the corresponding OpenSSL one
         /** @var int|string $algRaw */
@@ -255,7 +298,15 @@ final class PackedAttestationStatementSupport implements AttestationStatementSup
         $signedData = $authenticatorData->authData . $clientDataJSONHash;
         /** @var string $sig */
         $sig = $attestationStatement->get('sig');
-        $result = openssl_verify($signedData, $sig, $certificates[0], $opensslAlgorithmIdentifier);
+        $result = openssl_verify(
+            $signedData,
+            $sig,
+            $certificate->tbsCertificate()
+                ->subjectPublicKeyInfo()
+                ->toPEM()
+                ->string(),
+            $opensslAlgorithmIdentifier
+        );
 
         return $result === 1;
     }

@@ -71,6 +71,22 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     }
 
     /**
+     * Configures groups whose attributes are excluded, whichever groups are allowed.
+     *
+     * Eg: ['internal']
+     *
+     * @param list<string>|string|null $ignoredGroups
+     */
+    public function withIgnoredGroups(array|string|null $ignoredGroups): static
+    {
+        if (null === $ignoredGroups) {
+            return $this->with(AbstractNormalizer::IGNORED_GROUPS, null);
+        }
+
+        return $this->with(AbstractNormalizer::IGNORED_GROUPS, (array) $ignoredGroups);
+    }
+
+    /**
      * Configures attributes to (de)normalize.
      *
      * For nested structures, this list needs to reflect the object tree.
@@ -101,18 +117,6 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     public function withAllowExtraAttributes(?bool $allowExtraAttributes): static
     {
         return $this->with(AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES, $allowExtraAttributes);
-    }
-
-    /**
-     * @deprecated since Symfony 7.1, use withDefaultConstructorArguments(?array $defaultConstructorArguments)" instead
-     *
-     * @param array<class-string, array<string, mixed>>|null $defaultContructorArguments
-     */
-    public function withDefaultContructorArguments(?array $defaultContructorArguments): static
-    {
-        trigger_deprecation('symfony/serializer', '7.1', 'The "%s()" method is deprecated, use "withDefaultConstructorArguments(?array $defaultConstructorArguments)" instead.', __METHOD__);
-
-        return self::withDefaultConstructorArguments($defaultContructorArguments);
     }
 
     /**
@@ -184,5 +188,13 @@ abstract class AbstractNormalizerContextBuilder implements ContextBuilderInterfa
     public function withRequireAllProperties(?bool $requireAllProperties = true): static
     {
         return $this->with(AbstractNormalizer::REQUIRE_ALL_PROPERTIES, $requireAllProperties);
+    }
+
+    /**
+     * Configures whether the attributes without explicit groups are put in the 'Default' and class-short-name groups.
+     */
+    public function withEnableDefaultGroups(?bool $enableDefaultGroups): static
+    {
+        return $this->with(AbstractNormalizer::ENABLE_DEFAULT_GROUPS, $enableDefaultGroups);
     }
 }

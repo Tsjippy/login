@@ -14,6 +14,8 @@ namespace Symfony\Component\Serializer\Encoder;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 
 /**
+ * Encodes PHP data into a format such as JSON or XML.
+ *
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
 interface EncoderInterface
@@ -21,9 +23,9 @@ interface EncoderInterface
     /**
      * Encodes data into the given format.
      *
-     * @param mixed  $data    Data to encode
-     * @param string $format  Format name
-     * @param array  $context Options that normalizers/encoders have access to
+     * @param mixed                $data    Data to encode
+     * @param string               $format  Format name
+     * @param array<string, mixed> $context Options that normalizers/encoders have access to
      *
      * @throws UnexpectedValueException
      */

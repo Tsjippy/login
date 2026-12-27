@@ -14,6 +14,8 @@ namespace Symfony\Component\Serializer\Attribute;
 use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 
 /**
+ * Limits how many levels of nested objects are serialized for a property.
+ *
  * @author Kévin Dunglas <dunglas@gmail.com>
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::TARGET_PROPERTY)]
@@ -29,14 +31,4 @@ class MaxDepth
             throw new InvalidArgumentException(\sprintf('Parameter given to "%s" must be a positive integer.', static::class));
         }
     }
-
-    #[\Deprecated('Use the "maxdepth" property instead', 'symfony/serializer:7.4')]
-    public function getMaxDepth(): int
-    {
-        return $this->maxDepth;
-    }
-}
-
-if (!class_exists(\Symfony\Component\Serializer\Annotation\MaxDepth::class, false)) {
-    class_alias(MaxDepth::class, \Symfony\Component\Serializer\Annotation\MaxDepth::class);
 }
