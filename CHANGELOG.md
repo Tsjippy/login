@@ -6,6 +6,7 @@
 ### Changed
 
 ### Fixed
+- minified password strength script
 
 ### Updated
 
