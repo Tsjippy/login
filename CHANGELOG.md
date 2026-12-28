@@ -6,9 +6,14 @@
 ### Changed
 
 ### Fixed
-- minified password strength script
 
 ### Updated
+
+## [11.0.9] - 2026-12-28
+
+
+### Fixed
+- minified password strength script
 
 ## [11.0.6] - 2026-12-28
 
