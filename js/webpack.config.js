@@ -11,7 +11,7 @@ module.exports = {
     twofa: './2fa.js',
     login: './login.js',
     logout: './logout.js',
-    password: './password_strength.js'
+    password_strength: './password_strength.js'
   },
   output: {
     module: true,
