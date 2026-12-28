@@ -14,20 +14,20 @@ import {
 
 console.log("Password strength.js loaded");
 
-function checkPassStrength() {
-  var pass1 = document.querySelector('[name="pass1"]');
-  var pass2 = document.querySelector('[name="pass2"]');
-  var indicator1 = document.querySelector("#pass-strength-result1");
-  var indicator2 = document.querySelector("#pass-strength-result2");
+const pwsL10n = {
+  empty: "Strength indicator",
+  short: "Improve this password, maybe add special characters",
+  bad: "Keep going!",
+  good: "Allmost there, make it a little bit stronger",
+  strong: "Well done!",
+  mismatch: "Mismatch",
+};
 
-  var pwsL10n = {
-    empty: "Strength indicator",
-    short: "Improve this password, maybe add special characters",
-    bad: "Keep going!",
-    good: "Allmost there, make it a little bit stronger",
-    strong: "Well done!",
-    mismatch: "Mismatch",
-  };
+function checkPassStrength() {
+  const pass1       = document.querySelector('[name="pass1"]');
+  const pass2       = document.querySelector('[name="pass2"]');
+  const indicator1  = document.querySelector("#pass-strength-result1");
+  const indicator2  = document.querySelector("#pass-strength-result2");
 
   if (pass1.value == "") {
     indicator1.textContent = pwsL10n.empty;
@@ -52,14 +52,14 @@ function checkPassStrength() {
 function updateIndicator(indicator) {
   indicator.classList.remove("short", "bad", "good", "strong");
 
-  var pass1 = document.querySelector('[name="pass1"]');
-  var pass2 = document.querySelector('[name="pass2"]');
+  const pass1 = document.querySelector('[name="pass1"]');
+  const pass2 = document.querySelector('[name="pass2"]');
 
   if (pass1.value != pass2.value) {
     indicator.classList.add("bad");
     indicator.textContent = pwsL10n.mismatch;
   } else {
-    var strength = wp.passwordStrength.meter(
+    const strength = wp.passwordStrength.meter(
       pass1.value,
       wp.passwordStrength.userInputDisallowedList(),
       pass2.value,
