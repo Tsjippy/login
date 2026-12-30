@@ -191,6 +191,7 @@ function requestAccount()
 {
     wp_enqueue_style('tsjippy_pw_reset_style');
 
+    wp_enqueue_script( 'password-strength-meter' );
     wp_enqueue_script_module('@tsjippy/password_strength_script');
     ob_start();
     ?>

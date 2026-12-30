@@ -510,7 +510,12 @@ const login = class {
     let form = target.closest("form");
 
     // Show loader
-    form.querySelector(".loader-wrapper").classList.remove("hidden");
+    let loader = showLoader(
+      target,
+      false,
+      50,
+      "Requesting User Account...   ",
+    );
 
     let formData = new FormData(form);
 
@@ -526,8 +531,8 @@ const login = class {
     // reset form
     form.reset();
 
-    // Hide loader
-    form.querySelector(".loader-wrapper").classList.add("hidden");
+    // Remove loader
+    loader.remove();
   }
 
   // Show the modal with the login form
