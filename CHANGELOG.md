@@ -4,11 +4,16 @@
 ### Added
 
 ### Changed
-- js update
 
 ### Fixed
 
 ### Updated
+
+## [11.1.2] - 2026-12-30
+
+
+### Changed
+- js update
 
 ## [11.1.1] - 2026-12-30
 
