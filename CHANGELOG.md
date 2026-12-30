@@ -6,9 +6,14 @@
 ### Changed
 
 ### Fixed
-- minification bug
 
 ### Updated
+
+## [11.1.3] - 2026-12-30
+
+
+### Fixed
+- minification bug
 
 ## [11.1.2] - 2026-12-30
 
