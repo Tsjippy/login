@@ -8,10 +8,11 @@ module.exports = {
   devtool: 'source-map',
   // You can define all your files as entry points here
   entry: {
-    twofa: './2fa.js',
+    "2fa": './2fa.js',
     login: './login.js',
     logout: './logout.js',
-    password_strength: './password_strength.js'
+    password_strength: './password_strength.js',
+    qr_code_login: './qr_code_login.js',
   },
   output: {
     module: true,
