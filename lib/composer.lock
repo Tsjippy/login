@@ -2392,7 +2392,7 @@
         },
         {
             "name": "web-auth/webauthn-lib",
-            "version": "5.4.1",
+            "version": "5.4.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/webauthn-lib.git",
@@ -2461,7 +2461,7 @@
                 "webauthn"
             ],
             "support": {
-                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.1"
+                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.4"
             },
             "funding": [
                 {
@@ -2474,7 +2474,7 @@
                 }
             ],
             "time": "2026-12-25T14:25:48+00:00",
-            "published-time": "2026-12-25T20:09:59+00:00"
+            "published-time": "2026-12-29T21:50:35+00:00"
         },
         {
             "name": "webmozart/assert",
