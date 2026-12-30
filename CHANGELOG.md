@@ -6,9 +6,14 @@
 ### Changed
 
 ### Fixed
-- account request form
 
 ### Updated
+
+## [11.1.4] - 2026-12-30
+
+
+### Fixed
+- account request form
 
 ## [11.1.3] - 2026-12-30
 
