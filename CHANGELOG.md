@@ -6,6 +6,7 @@
 ### Changed
 
 ### Fixed
+- minification bug
 
 ### Updated
 
