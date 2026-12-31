@@ -12,13 +12,15 @@ if (! defined('ABSPATH')) {
 add_filter('wp_nav_menu_items', __NAMESPACE__ . '\menuItems', 10, 2);
 function menuItems($items, $args)
 {
-    $loginMenus     = SETTINGS['login-menu'] ?? [];
-    $logoutMenus    = SETTINGS['logout-menu'] ?? [];
+    global $settings;
+
+    $loginMenus     = $settings['login-menu'] ?? [];
+    $logoutMenus    = $settings['logout-menu'] ?? [];
 
     if (
         !isset($loginMenus[$args->menu->term_id])   &&  // Do not add when not in the list
         !isset($logoutMenus[$args->menu->term_id])  &&
-        !empty(SETTINGS['menu'] ?? false)
+        !empty($settings['menu'] ?? false)
     ) {
         return $items;
     }
@@ -30,7 +32,7 @@ function menuItems($items, $args)
             $class  = 'button';
         }
 
-        $visibilities   = SETTINGS['visibilty-logout-menu'] ?? [];
+        $visibilities   = $settings['visibilty-logout-menu'] ?? [];
 
         if (isset($visibilities[$args->menu->term_id])) {
             if ($visibilities[$args->menu->term_id] == 'mobile') {
@@ -61,7 +63,7 @@ function menuItems($items, $args)
             $class  = 'button';
         }
 
-        $visibilities   = SETTINGS['visibilty-login-menu'] ?? false;
+        $visibilities   = $settings['visibilty-login-menu'] ?? false;
 
         if (isset($visibilities[$args->menu->term_id])) {
             if ($visibilities[$args->menu->term_id] == 'mobile') {

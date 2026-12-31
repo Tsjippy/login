@@ -143,23 +143,49 @@ function addMethod($method, $userId)
 }
 
 add_filter('display_post_states', __NAMESPACE__ . '\postStates', 10, 2);
+
 /**
- * Tweaks the post states displayed in the admin area
+ * Tweaks the post states displayed in the admin area.
  *
- * @param   array  $states    The current post states
- * @param   object  $post     The post object
+ * @param array   $states The current post states.
+ * @param WP_Post $post   The post object.
  *
- * @return  array  The modified post states
+ * @return array
  */
 function postStates($states, $post)
 {
+    global $settings;
 
-    if ($post->ID == (SETTINGS['password-reset-page'] ?? createDefaultPages('password-reset-page'))) {
-        $states[] = __('Password reset page', '%TEXTDOMAIN%');
-    } elseif ($post->ID == (SETTINGS['register-page'] ?? createDefaultPages('register-page'))) {
-        $states[] = __('User register page', '%TEXTDOMAIN%');
-    } elseif ($post->ID == (SETTINGS['2fa-page'] ?? createDefaultPages('2fa-page'))) {
-        $states[] = __('Two Factor Setup page', '%TEXTDOMAIN%');
+    static $running = false;
+
+    // Prevent recursive execution.
+    if ($running) {
+        return $states;
+    }
+
+    $running = true;
+
+    try {
+        $pages = [
+            'password-reset-page' => __('Password reset page', '%TEXTDOMAIN%'),
+            'register-page'       => __('User register page', '%TEXTDOMAIN%'),
+            '2fa-page'            => __('Two Factor Setup page', '%TEXTDOMAIN%'),
+        ];
+
+        foreach ($pages as $key => $label) {
+            $pageId = $settings[$key] ?? null;
+
+            if (!$pageId) {
+                $pageId = createDefaultPages($key);
+            }
+
+            if ((int) $post->ID === (int) $pageId) {
+                $states[] = $label;
+                break;
+            }
+        }
+    } finally {
+        $running = false;
     }
 
     return $states;
@@ -169,7 +195,9 @@ function postStates($states, $post)
  * Tweaks the lost password url to point to our custom password reset page if set
  */
 add_filter('lostpassword_url', function ($lostpasswordUrl) {
-    $pageUrl    = get_permalink(SETTINGS['password-reset-page'] ?? createDefaultPages('password-reset-page'));
+    global $settings;
+    
+    $pageUrl    = get_permalink($settings['password-reset-page'] ?? createDefaultPages('password-reset-page'));
     if ($pageUrl) {
         return $pageUrl;
     }

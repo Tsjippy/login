@@ -34,6 +34,8 @@ class AdminMenu extends \TSJIPPY\ADMIN\SubAdminMenu
      */
     public function settings($parent)
     {
+        global $settings;
+
         ob_start();
         ?>
         <p>
@@ -51,7 +53,7 @@ class AdminMenu extends \TSJIPPY\ADMIN\SubAdminMenu
         </label>
         <?php
         if ($this->settings['user-registration'] ?? false) {
-            $url    = get_permalink(SETTINGS['register-page'] ?? createDefaultPages('register-page'));
+            $url    = get_permalink($settings['register-page'] ?? createDefaultPages('register-page'));
 
             if ($url) {
         ?>

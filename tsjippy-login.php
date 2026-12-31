@@ -33,7 +33,7 @@ define(__NAMESPACE__ . '\PLUGIN', plugin_basename(__FILE__));
 define(__NAMESPACE__ . '\PLUGINPATH', __DIR__ . '/');
 define(__NAMESPACE__ . '\PLUGINVERSION', get_plugin_data(__FILE__, false, false)['Version']);
 define(__NAMESPACE__ . '\PLUGINSLUG', str_replace('tsjippy-', '', basename(__FILE__, '.php')));
-define(__NAMESPACE__ . '\SETTINGS', get_option('tsjippy_login_settings', []));
+$settings = get_option('tsjippy_login_settings', []);
 
 // run right before activation
 register_activation_hook(__FILE__, function () {
@@ -53,16 +53,17 @@ register_activation_hook(__FILE__, function () {
 register_deactivation_hook(__FILE__, function () {
     $removePages    = [];
 
-    if (isset(SETTINGS['password-reset-page'])) {
-        $removePages[]    = SETTINGS['password-reset-page'];
+    global $settings;
+    if (isset($settings['password-reset-page'])) {
+        $removePages[]    = $settings['password-reset-page'];
     }
 
-    if (isset(SETTINGS['register-page'])) {
-        $removePages[]    = SETTINGS['register-page'];
+    if (isset($settings['register-page'])) {
+        $removePages[]    = $settings['register-page'];
     }
 
-    if (isset(SETTINGS['2fa-page'])) {
-        $removePages[]    = SETTINGS['2fa-page'];
+    if (isset($settings['2fa-page'])) {
+        $removePages[]    = $settings['2fa-page'];
     }
 
     // Remove the auto created pages
@@ -79,13 +80,12 @@ register_deactivation_hook(__FILE__, function () {
  */
 function createDefaultPages($returnKey = '')
 {
+    global $settings;
     $publicCat    = get_cat_ID('Public');
 
     /**
      *  Default pages
      */
-    $settings    = SETTINGS;
-
     // Create password reset page
     if (!isset($settings['password-reset-page'])) {
         $settings['password-reset-page'] = \TSJIPPY\ADMIN\createDefaultPage('Change password', '<!-- wp:tsjippy-login/change-password /-->', ['post_category' => [$publicCat]]);
