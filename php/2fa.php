@@ -244,7 +244,6 @@ function redirectTo2fa()
         return;
     }
 
-    global $settings;
     $user    = wp_get_current_user();
 
     //If 2fa not enabled and we are not on the account page
@@ -263,7 +262,7 @@ function redirectTo2fa()
             )
         )
     ) {
-        $url        = get_permalink($settings['2fa-page'] ?? createDefaultPages('2fa-page'));
+        $url        = get_permalink(SETTINGS['2fa-page'] ?? createDefaultPages('2fa-page'));
         if (!$url) {
             return;
         }

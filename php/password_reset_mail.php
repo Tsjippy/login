@@ -22,9 +22,7 @@ function sendPasswordResetMessage($user)
         return $key;
     }
 
-    global $settings;   
-
-    $pageurl     = get_permalink($settings['password-reset-page'] ?? createDefaultPages('password-reset-page'));
+    $pageurl     = get_permalink(SETTINGS['password-reset-page'] ?? createDefaultPages('password-reset-page'));
     $url         = "$pageurl?key=$key&login=$user->user_login";
 
     //Send e-mail
@@ -54,8 +52,7 @@ add_filter('retrieve_password_message', __NAMESPACE__ . '\passwordMessage', 10, 
  */
 function passwordMessage($message, $key, $userLogin, $user)
 {
-    global $settings;
-    $pageurl     = get_permalink($settings['password-reset-page'] ?? createDefaultPages('password-reset-page'));
+    $pageurl     = get_permalink(SETTINGS['password-reset-page'] ?? createDefaultPages('password-reset-page'));
 
     if (!$pageurl) {
         return $message;

@@ -154,7 +154,6 @@ add_filter('display_post_states', __NAMESPACE__ . '\postStates', 10, 2);
  */
 function postStates($states, $post)
 {
-    global $settings;
 
     static $running = false;
 
@@ -173,7 +172,7 @@ function postStates($states, $post)
         ];
 
         foreach ($pages as $key => $label) {
-            $pageId = $settings[$key] ?? null;
+            $pageId = SETTINGS[$key] ?? null;
 
             if (!$pageId || !get_post($pageId)) {
                 $pageId = createDefaultPages($key);
@@ -194,10 +193,8 @@ function postStates($states, $post)
 /**
  * Tweaks the lost password url to point to our custom password reset page if set
  */
-add_filter('lostpassword_url', function ($lostpasswordUrl) {
-    global $settings;
-    
-    $pageUrl    = get_permalink($settings['password-reset-page'] ?? createDefaultPages('password-reset-page'));
+add_filter('lostpassword_url', function ($lostpasswordUrl) {    
+    $pageUrl    = get_permalink(SETTINGS['password-reset-page'] ?? createDefaultPages('password-reset-page'));
     if ($pageUrl) {
         return $pageUrl;
     }

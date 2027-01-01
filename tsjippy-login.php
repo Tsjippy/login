@@ -33,7 +33,7 @@ define(__NAMESPACE__ . '\PLUGIN', plugin_basename(__FILE__));
 define(__NAMESPACE__ . '\PLUGINPATH', __DIR__ . '/');
 define(__NAMESPACE__ . '\PLUGINVERSION', get_plugin_data(__FILE__, false, false)['Version']);
 define(__NAMESPACE__ . '\PLUGINSLUG', str_replace('tsjippy-', '', basename(__FILE__, '.php')));
-$settings = get_option('tsjippy_login_settings', []);
+define(__NAMESPACE__ . '\SETTINGS', get_option('tsjippy_login_settings', []));
 
 // run right before activation
 register_activation_hook(__FILE__, function () {
@@ -53,7 +53,8 @@ register_activation_hook(__FILE__, function () {
 register_deactivation_hook(__FILE__, function () {
     $removePages    = [];
 
-    global $settings;
+    $settings    = get_option('tsjippy_login_settings', []);
+
     if (isset($settings['password-reset-page'])) {
         $removePages[]    = $settings['password-reset-page'];
     }
@@ -80,8 +81,9 @@ register_deactivation_hook(__FILE__, function () {
  */
 function createDefaultPages($returnKey = '')
 {
-    global $settings;
     $publicCat    = get_cat_ID('Public');
+
+    $settings    = get_option('tsjippy_login_settings', []);
 
     /**
      *  Default pages
