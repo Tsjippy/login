@@ -81,9 +81,9 @@ register_deactivation_hook(__FILE__, function () {
  */
 function createDefaultPages($returnKey = '')
 {
-    $publicCat    = get_cat_ID('Public');
+    $publicCat = get_cat_ID('Public');
 
-    $settings    = get_option('tsjippy_login_settings', []);
+    $settings  = get_option('tsjippy_login_settings', []);
 
     /**
      *  Default pages

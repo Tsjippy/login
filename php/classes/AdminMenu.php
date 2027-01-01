@@ -35,6 +35,9 @@ class AdminMenu extends \TSJIPPY\ADMIN\SubAdminMenu
     public function settings($parent)
     {
         ob_start();
+        foreach(['password-reset-page', "register-page", "2fa-page"] as $key){
+            ?><input type='hidden' name="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($this->settings[$key] ?? ""); ?>" /><?php
+        }
         ?>
         <p>
             You can enable user registration if you want.<br>
