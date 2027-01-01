@@ -6,10 +6,15 @@
 ### Changed
 
 ### Fixed
-- page create loop
-- bug
 
 ### Updated
+
+## [11.1.7] - 2027-01-01
+
+
+### Fixed
+- page create loop
+- bug
 
 ## [11.1.6] - 2026-12-31
 
