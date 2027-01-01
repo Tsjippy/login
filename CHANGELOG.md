@@ -6,10 +6,15 @@
 ### Changed
 
 ### Fixed
-- settings bug
-- keep auto-created pages on settings save
 
 ### Updated
+
+## [11.1.8] - 2027-01-01
+
+
+### Fixed
+- settings bug
+- keep auto-created pages on settings save
 
 ## [11.1.7] - 2027-01-01
 
