@@ -7,6 +7,7 @@
 
 ### Fixed
 - settings bug
+- keep auto-created pages on settings save
 
 ### Updated
 
