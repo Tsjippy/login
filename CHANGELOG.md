@@ -7,6 +7,7 @@
 
 ### Fixed
 - page create loop
+- bug
 
 ### Updated
 
