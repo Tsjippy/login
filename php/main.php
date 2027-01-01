@@ -175,7 +175,7 @@ function postStates($states, $post)
         foreach ($pages as $key => $label) {
             $pageId = $settings[$key] ?? null;
 
-            if (!$pageId) {
+            if (!$pageId || !get_post($pageId)) {
                 $pageId = createDefaultPages($key);
             }
 
